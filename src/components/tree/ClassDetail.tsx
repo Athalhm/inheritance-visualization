@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   callMethod,
   createInstance,
@@ -127,10 +128,22 @@ export function ClassDetail({ C, classes, onSelect, className }: ClassDetailProp
                 <li key={m.name}>
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs">{m.name}()</span>
-                    <Badge variant="outline" className={status.className} title={status.penjelasan}>
-                      {status.label}
-                      {asal}
-                    </Badge>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Badge tabIndex={0} variant="outline" className={cn('cursor-help', status.className)}>
+                          {status.label}
+                          {asal}
+                        </Badge>
+                      </TooltipTrigger>
+                      <TooltipContent side="top">
+                        {status.penjelasan}{' '}
+                        {m.definedIn === C
+                          ? `Ditulis di class ${C.meta.nama}.`
+                          : m.status === 'abstract'
+                            ? `Dideklarasikan di class ${m.definedIn.meta.nama}.`
+                            : `Isinya diambil dari class ${m.definedIn.meta.nama}.`}
+                      </TooltipContent>
+                    </Tooltip>
                     {instance && m.status !== 'abstract' && (
                       <Button
                         size="xs"

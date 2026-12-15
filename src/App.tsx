@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BackButton } from '@/components/landing/BackButton'
 import { DomainPanel, type PanelState } from '@/components/landing/DomainPanel'
 import { ExploreSection } from '@/components/tree/ExploreSection'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { DOMAINS, getDomain, type AnyClass, type DomainId } from '@/models'
 
 /** Scroll halus ke atas dan tunggu sampai selesai. */
@@ -53,28 +54,30 @@ function App() {
   }
 
   return (
-    <div className={focused ? undefined : 'h-svh overflow-hidden'}>
-      <section className="flex h-svh w-full overflow-hidden bg-black">
-        {DOMAINS.map((d) => (
-          <DomainPanel
-            key={d.id}
-            domain={d}
-            state={panelState(d.id)}
-            selectedClass={d.id === focusedId && selected ? selected.meta.nama : null}
-            onSelect={open}
-          />
-        ))}
-      </section>
+    <TooltipProvider>
+      <div className={focused ? undefined : 'h-svh overflow-hidden'}>
+        <section className="flex h-svh w-full overflow-hidden bg-black">
+          {DOMAINS.map((d) => (
+            <DomainPanel
+              key={d.id}
+              domain={d}
+              state={panelState(d.id)}
+              selectedClass={d.id === focusedId && selected ? selected.meta.nama : null}
+              onSelect={open}
+            />
+          ))}
+        </section>
 
-      {focused && selected && <ExploreSection domain={focused} selected={selected} onSelect={select} />}
+        {focused && selected && <ExploreSection domain={focused} selected={selected} onSelect={select} />}
 
-      {focused && index > 0 && (
-        <BackButton side="left" labels={DOMAINS.slice(0, index).map((d) => d.label)} onClick={back} />
-      )}
-      {focused && index < DOMAINS.length - 1 && (
-        <BackButton side="right" labels={DOMAINS.slice(index + 1).map((d) => d.label)} onClick={back} />
-      )}
-    </div>
+        {focused && index > 0 && (
+          <BackButton side="left" labels={DOMAINS.slice(0, index).map((d) => d.label)} onClick={back} />
+        )}
+        {focused && index < DOMAINS.length - 1 && (
+          <BackButton side="right" labels={DOMAINS.slice(index + 1).map((d) => d.label)} onClick={back} />
+        )}
+      </div>
+    </TooltipProvider>
   )
 }
 
