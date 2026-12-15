@@ -1,22 +1,19 @@
 import { useAnimations, useGLTF } from '@react-three/drei'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { Box3, Vector3, type Group } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 
-import { CAMERA_Z, easeOutCubic, frameRect, menuju } from './frameRect'
-import { DURASI_LOMPAT, SKALA_DIAM, SKALA_FOKUS, Z_DIAM, Z_LOMPAT, type HewanVisual } from './layout'
+import { BATAS_FOKUS, SKALA_DIAM, SKALA_FOKUS, Z_LOMPAT, type HewanVisual } from './layout'
+import { adegan, CAMERA_Z, clamp, easeOutCubic, lerp } from './ruang'
 
 interface AnimalProps {
+  /** Objek pengaturan (bisa diubah langsung oleh panel ?setel). */
   visual: HewanVisual
-  /** `true` = melompat keluar (hover atau panel dibuka). */
-  lompat: boolean
-  focused: boolean
 }
 
-export function Animal({ visual, lompat, focused }: AnimalProps) {
+export function Animal({ visual }: AnimalProps) {
   const { scene, animations } = useGLTF(visual.url)
-  const viewport = useThree((s) => s.viewport)
 
   // Salin model (termasuk tulangnya) agar data cache useGLTF tidak ikut berubah.
   const model = useMemo(() => clone(scene), [scene])
@@ -33,60 +30,56 @@ export function Animal({ visual, lompat, focused }: AnimalProps) {
   const putar = useRef<Group>(null)
   const animRoot = useRef<Group>(null)
   const { actions, mixer } = useAnimations(animations, animRoot)
+  const namaKlip = visual.klip?.nama
 
   // Klip lompat tidak diputar otomatis; waktunya diatur manual (di-scrub) di useFrame.
   useEffect(() => {
-    if (!visual.klip) return
-    const action = actions[visual.klip.nama]
+    if (!namaKlip) return
+    const action = actions[namaKlip]
     if (!action) {
-      console.warn(`[${visual.kelas}] klip "${visual.klip.nama}" tidak ditemukan.`, Object.keys(actions))
+      console.warn(`[${visual.kelas}] klip "${namaKlip}" tidak ditemukan.`, Object.keys(actions))
       return
     }
     action.play()
     // Objek animasi three.js memang diubah langsung (bukan state React).
     // oxlint-disable-next-line react/immutability
     action.paused = true
-    action.time = 0
     mixer.update(0)
     return () => {
       action.stop()
     }
-  }, [actions, mixer, visual])
+  }, [actions, mixer, namaKlip, visual.kelas])
 
-  const t = useRef(lompat ? 1 : 0) // progres lompat 0..1
-  const fokus = useRef(focused ? 1 : 0)
+  useFrame(() => {
+    const { progres: p, fokus: f, kotak } = adegan
+    if (!kotak || !posisi.current || !putar.current) return
 
-  useFrame((_, delta) => {
-    if (!posisi.current || !putar.current) return
-    t.current = menuju(t.current, lompat ? 1 : 0, delta, DURASI_LOMPAT)
-    fokus.current = menuju(fokus.current, focused ? 1 : 0, delta, 0.7)
-    const p = t.current
-    const f = easeOutCubic(fokus.current)
+    // Posisi tujuan: slot asli; saat panel dibuka, dikecilkan & dibatasi agar tetap di dalam layar.
+    const [u0, v0] = visual.slot
+    const uTuju = lerp(u0, clamp(u0 * SKALA_FOKUS, -BATAS_FOKUS, BATAS_FOKUS), f)
+    const vTuju = lerp(v0, clamp(v0 * SKALA_FOKUS, -BATAS_FOKUS, BATAS_FOKUS), f)
 
-    const frame = frameRect(viewport, f)
-    const [u, v] = visual.slot
-    const skalaKeluar = 1 + (SKALA_FOKUS - 1) * f
-
-    // Fase: 0..0.2 ancang-ancang (diam di tempat, badan memendek), 0.2..1 melayang ke posisi keluar.
+    // Fase: 0..0.2 ancang-ancang di tempat, 0.2..1 melayang ke posisi tujuan.
     const k = Math.max(0, (p - 0.2) / 0.8)
     const jalan = easeOutCubic(k)
     const ancang = p < 0.2 ? Math.sin((p / 0.2) * Math.PI) : 0
 
-    const skalaSlot = SKALA_DIAM + (skalaKeluar - SKALA_DIAM) * jalan
-    const z = Z_DIAM + (Z_LOMPAT - Z_DIAM) * jalan
+    const u = lerp(u0 * SKALA_DIAM, uTuju, jalan)
+    const v = lerp(v0 * SKALA_DIAM, vTuju, jalan)
+    const z = Z_LOMPAT * jalan
     // Koreksi perspektif: objek yang lebih dekat ke kamera digeser agar tetap tepat di titik slot.
     const koreksi = (CAMERA_Z - z) / CAMERA_Z
-    const busur = Math.sin(k * Math.PI) * 0.12 * frame.h // sedikit naik di tengah lompatan
+    const busur = Math.sin(k * Math.PI) * 0.08 * kotak.h // sedikit naik di tengah lompatan
     posisi.current.position.set(
-      (frame.cx + (u * frame.w) / 2 * skalaSlot) * koreksi,
-      (frame.cy + (v * frame.h) / 2 * skalaSlot + busur) * koreksi,
+      (kotak.cx + ((u * kotak.w) / 2)) * koreksi,
+      (kotak.cy + ((v * kotak.h) / 2) + busur) * koreksi,
       z,
     )
 
-    const ukuran = visual.ukuran * frame.h
+    const ukuran = visual.ukuran * kotak.h
     const squash = visual.klip ? 0 : ancang * 0.18
     putar.current.scale.set(ukuran * (1 + squash * 0.5), ukuran * (1 - squash), ukuran * (1 + squash * 0.5))
-    putar.current.rotation.set(-Math.sin(k * Math.PI) * 0.35, visual.rotasiY, 0)
+    putar.current.rotation.set((visual.rotasiX ?? 0) - Math.sin(k * Math.PI) * 0.35, visual.rotasiY, 0)
 
     if (visual.klip) {
       const action = actions[visual.klip.nama]

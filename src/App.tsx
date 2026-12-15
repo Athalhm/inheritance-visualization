@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { BackButton } from '@/components/landing/BackButton'
 import { DomainPanel, type PanelState } from '@/components/landing/DomainPanel'
+import { SceneLayer } from '@/components/scene/SceneLayer'
 import { ExploreSection } from '@/components/tree/ExploreSection'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { DOMAINS, getDomain, type AnyClass, type DomainId } from '@/models'
@@ -24,6 +25,8 @@ function scrollToTop(): Promise<void> {
 function App() {
   const [focusedId, setFocusedId] = useState<DomainId | null>(null)
   const [selected, setSelected] = useState<AnyClass | null>(null)
+  const [hoveredId, setHoveredId] = useState<DomainId | null>(null)
+  const hewanPanel = useRef<HTMLDivElement>(null)
 
   const focused = focusedId ? getDomain(focusedId) : null
   const index = focused ? DOMAINS.indexOf(focused) : -1
@@ -56,7 +59,7 @@ function App() {
   return (
     <TooltipProvider>
       <div className={focused ? undefined : 'h-svh overflow-hidden'}>
-        <section className="flex h-svh w-full overflow-hidden bg-black">
+        <section className="relative flex h-svh w-full overflow-hidden bg-black">
           {DOMAINS.map((d) => (
             <DomainPanel
               key={d.id}
@@ -64,8 +67,15 @@ function App() {
               state={panelState(d.id)}
               selectedClass={d.id === focusedId && selected ? selected.meta.nama : null}
               onSelect={open}
+              onHover={setHoveredId}
+              ref={d.id === 'hewan' ? hewanPanel : undefined}
             />
           ))}
+          <SceneLayer
+            hewanPanel={hewanPanel}
+            hewanHovered={!focusedId && hoveredId === 'hewan'}
+            hewanFocused={focusedId === 'hewan'}
+          />
         </section>
 
         {focused && selected && <ExploreSection domain={focused} selected={selected} onSelect={select} />}

@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import type { Ref } from 'react'
 
 import { DomainScene } from '@/components/scene/DomainScene'
 import { cn } from '@/lib/utils'
@@ -18,17 +18,20 @@ interface DomainPanelProps {
   state: PanelState
   selectedClass: string | null
   onSelect: (id: DomainId) => void
+  /** Dipanggil dengan id domain saat kursor/fokus masuk, `null` saat keluar. */
+  onHover: (id: DomainId | null) => void
+  ref?: Ref<HTMLDivElement>
 }
 
-export function DomainPanel({ domain, state, selectedClass, onSelect }: DomainPanelProps) {
+export function DomainPanel({ domain, state, selectedClass, onSelect, onHover, ref }: DomainPanelProps) {
   const overview = state === 'overview'
   const focused = state === 'focused'
-  const [hovered, setHovered] = useState(false)
 
   return (
     <div
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
+      ref={ref}
+      onPointerEnter={() => onHover(domain.id)}
+      onPointerLeave={() => onHover(null)}
       className={cn(
         'group relative min-w-0 basis-0 overflow-hidden bg-linear-to-br text-white transition-[flex-grow] duration-700 ease-in-out',
         TEMA[domain.id],
@@ -36,15 +39,15 @@ export function DomainPanel({ domain, state, selectedClass, onSelect }: DomainPa
         overview && 'border-r border-white/10 last:border-r-0 hover:grow-[1.25]',
       )}
     >
-      <DomainScene domain={domain.id} focused={focused} hovered={overview && hovered} selectedClass={selectedClass} />
+      <DomainScene domain={domain.id} focused={focused} selectedClass={selectedClass} />
 
       {/* Tampilan awal: seluruh panel bisa diklik. */}
       {overview && (
         <button
           type="button"
           onClick={() => onSelect(domain.id)}
-          onFocus={() => setHovered(true)}
-          onBlur={() => setHovered(false)}
+          onFocus={() => onHover(domain.id)}
+          onBlur={() => onHover(null)}
           className="absolute inset-0 z-10 flex flex-col justify-end bg-linear-to-t from-black/60 via-transparent to-transparent p-8 text-left outline-none focus-visible:ring-4 focus-visible:ring-white/40 focus-visible:ring-inset"
         >
           <h2 className="text-3xl font-bold tracking-tight whitespace-nowrap md:text-4xl">{domain.label}</h2>
