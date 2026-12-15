@@ -27,9 +27,18 @@ function App() {
   const focused = focusedId ? getDomain(focusedId) : null
   const index = focused ? DOMAINS.indexOf(focused) : -1
 
+  /**
+   * Class di JavaScript adalah function. Kalau ditulis `setSelected(Hewan)`, React mengira
+   * `Hewan` adalah fungsi updater lalu memanggilnya tanpa `new` (error). Jadi class-nya
+   * dibungkus dulu: `setSelected(() => C)`.
+   */
+  function select(C: AnyClass) {
+    setSelected(() => C)
+  }
+
   function open(id: DomainId) {
     setFocusedId(id)
-    setSelected(getDomain(id).root)
+    select(getDomain(id).root)
   }
 
   async function back() {
@@ -57,7 +66,7 @@ function App() {
         ))}
       </section>
 
-      {focused && selected && <ExploreSection domain={focused} selected={selected} onSelect={setSelected} />}
+      {focused && selected && <ExploreSection domain={focused} selected={selected} onSelect={select} />}
 
       {focused && index > 0 && (
         <BackButton side="left" labels={DOMAINS.slice(0, index).map((d) => d.label)} onClick={back} />
