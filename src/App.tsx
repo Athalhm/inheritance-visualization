@@ -1,12 +1,71 @@
-import { Button } from '@/components/ui/button'
+import { useState } from 'react'
+
+import { BackButton } from '@/components/landing/BackButton'
+import { DomainPanel, type PanelState } from '@/components/landing/DomainPanel'
+import { ExploreSection } from '@/components/tree/ExploreSection'
+import { DOMAINS, getDomain, type AnyClass, type DomainId } from '@/models'
+
+/** Scroll halus ke atas dan tunggu sampai selesai. */
+function scrollToTop(): Promise<void> {
+  return new Promise((resolve) => {
+    if (window.scrollY === 0) return resolve()
+    const done = () => {
+      window.removeEventListener('scrollend', done)
+      clearTimeout(timer)
+      resolve()
+    }
+    const timer = setTimeout(done, 1000)
+    window.addEventListener('scrollend', done)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  })
+}
 
 function App() {
+  const [focusedId, setFocusedId] = useState<DomainId | null>(null)
+  const [selected, setSelected] = useState<AnyClass | null>(null)
+
+  const focused = focusedId ? getDomain(focusedId) : null
+  const index = focused ? DOMAINS.indexOf(focused) : -1
+
+  function open(id: DomainId) {
+    setFocusedId(id)
+    setSelected(getDomain(id).root)
+  }
+
+  async function back() {
+    await scrollToTop()
+    setFocusedId(null)
+    setSelected(null)
+  }
+
+  function panelState(id: DomainId): PanelState {
+    if (!focusedId) return 'overview'
+    return id === focusedId ? 'focused' : 'hidden'
+  }
+
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4 p-6">
-      <h1 className="text-3xl font-bold tracking-tight">Inheritance Visualization</h1>
-      <p className="text-muted-foreground">Hewan · Kendaraan · Bangunan</p>
-      <Button>Mulai</Button>
-    </main>
+    <div className={focused ? undefined : 'h-svh overflow-hidden'}>
+      <section className="flex h-svh w-full overflow-hidden bg-black">
+        {DOMAINS.map((d) => (
+          <DomainPanel
+            key={d.id}
+            domain={d}
+            state={panelState(d.id)}
+            selectedClass={d.id === focusedId && selected ? selected.meta.nama : null}
+            onSelect={open}
+          />
+        ))}
+      </section>
+
+      {focused && selected && <ExploreSection domain={focused} selected={selected} onSelect={setSelected} />}
+
+      {focused && index > 0 && (
+        <BackButton side="left" labels={DOMAINS.slice(0, index).map((d) => d.label)} onClick={back} />
+      )}
+      {focused && index < DOMAINS.length - 1 && (
+        <BackButton side="right" labels={DOMAINS.slice(index + 1).map((d) => d.label)} onClick={back} />
+      )}
+    </div>
   )
 }
 
