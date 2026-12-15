@@ -80,6 +80,40 @@ export class Paus extends Mamalia {
   }
 }
 
+export class Kuda extends Mamalia {
+  static readonly meta: ClassMeta = {
+    nama: 'Kuda',
+    deskripsi: 'Mamalia darat yang kuat berlari. bergerak() milik Mamalia di-override.',
+  }
+
+  constructor() {
+    super('Kuda', 4)
+  }
+
+  bersuara(): string {
+    return 'Hiiiieeeh!'
+  }
+
+  override bergerak(): string {
+    return `${this.nama} berlari kencang (gallop) dengan ${this.jumlahKaki} kaki.`
+  }
+}
+
+export class Anjing extends Mamalia {
+  static readonly meta: ClassMeta = {
+    nama: 'Anjing',
+    deskripsi: 'Mamalia darat yang setia. Cara bergeraknya diwarisi dari Mamalia, sama seperti Kucing.',
+  }
+
+  constructor() {
+    super('Anjing', 4)
+  }
+
+  bersuara(): string {
+    return 'Guk guk!'
+  }
+}
+
 /* ───────────────────────── Burung ───────────────────────── */
 
 export abstract class Burung extends Vertebrata {

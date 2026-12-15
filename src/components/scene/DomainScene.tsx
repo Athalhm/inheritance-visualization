@@ -1,32 +1,44 @@
+import { lazy, Suspense } from 'react'
+
 import type { DomainId } from '@/models'
+
+// Dimuat terpisah agar three.js tidak memperlambat pemuatan halaman pertama.
+const HewanScene = lazy(() => import('./hewan/HewanScene'))
 
 export interface DomainSceneProps {
   /** Domain yang ditampilkan di panel ini. */
   domain: DomainId
   /** `true` saat panel ini sedang dibuka penuh layar. */
   focused: boolean
+  /** `true` saat kursor berada di atas panel (hanya di tampilan awal). */
+  hovered: boolean
   /** Nama class yang sedang dipilih di pohon inheritance (hanya saat `focused`), misalnya "Kucing". */
   selectedClass: string | null
 }
 
 /**
- * SLOT THREE.JS — ganti isi komponen ini dengan visual three.js milikmu.
+ * Visual 3D untuk tiap domain. Hewan sudah memakai three.js (lihat folder `hewan/`);
+ * Kendaraan & Bangunan masih placeholder.
  *
- * Catatan:
- * - Komponen ini mengisi penuh panelnya (`absolute inset-0`), jadi kanvas cukup dibuat 100% lebar & tinggi.
- * - Lebar panel berubah dengan animasi saat dibuka/ditutup (±700 ms), jadi pakai `ResizeObserver`
- *   untuk memanggil `renderer.setSize()` dan memperbarui `camera.aspect`.
- * - Ada 3 panel sekaligus di tampilan awal, jadi 3 kanvas WebGL aktif bersamaan.
- *   Panel yang tersembunyi bisa menghentikan render loop-nya (cek prop `focused` dari App).
- * - Install dulu: `pnpm add three` dan `pnpm add -D @types/three`.
+ * Catatan untuk scene baru:
+ * - Komponen ini mengisi penuh panelnya (`absolute inset-0`); <Canvas> R3F otomatis menyesuaikan ukuran
+ *   saat panel beranimasi melebar/menyempit.
  */
-export function DomainScene({ domain, focused, selectedClass }: DomainSceneProps) {
+export function DomainScene({ domain, focused, hovered, selectedClass }: DomainSceneProps) {
   return (
-    <div className="absolute inset-0 grid place-items-center" data-domain={domain} data-focused={focused}>
-      <span className="rounded-md border border-dashed border-white/20 px-3 py-1.5 font-mono text-xs text-white/40">
-        three.js · {domain}
-        {selectedClass && ` · ${selectedClass}`}
-      </span>
+    <div className="absolute inset-0" data-domain={domain} data-focused={focused}>
+      {domain === 'hewan' ? (
+        <Suspense fallback={null}>
+          <HewanScene hovered={hovered} focused={focused} />
+        </Suspense>
+      ) : (
+        <div className="grid h-full place-items-center">
+          <span className="rounded-md border border-dashed border-white/20 px-3 py-1.5 font-mono text-xs text-white/40">
+            three.js · {domain}
+            {selectedClass && ` · ${selectedClass}`}
+          </span>
+        </div>
+      )}
     </div>
   )
 }
