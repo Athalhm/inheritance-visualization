@@ -49,15 +49,25 @@ export const { lerp, clamp } = MathUtils
 export const DURASI_LOMPAT = 0.7
 /** Seberapa dekat ke kamera saat melompat (membuat model tampak membesar/"keluar layar"). */
 export const Z_LOMPAT = 2
+/** Jarak laju bawaan pada gerak 'maju', relatif terhadap tinggi panel. */
+export const JARAK_MAJU = 0.2
+/** Seberapa besar pembesaran pada gerak 'membesar' (0.12 = 12% lebih besar). */
+export const PERBESAR = 0.12
 
 /**
  * Keadaan satu scene (satu panel), diperbarui sekali per frame oleh `Pengendali`
  * dan dibaca oleh setiap `ModelPanel` di scene itu.
  */
-export function buatAdegan(skalaDiam: number) {
+export function buatAdegan(skalaDiam: number, gerak: 'lompat' | 'maju' | 'membesar' = 'lompat') {
   return {
     /** Posisi diam = slot × angka ini (1 = posisi diam sama dengan slot). */
     skalaDiam,
+    /**
+     * Gerak saat hover. 'lompat' = melompat dari posisi diam ke slot (hewan).
+     * 'maju' = melaju lurus ke arah depan model masing-masing (kendaraan).
+     * 'membesar' = seluruh deret membesar dari titik tengah-bawah panel (bangunan).
+     */
+    gerak,
     /** Progres lompat 0 (diam) .. 1 (puncak). */
     progres: 0,
     /** 0 = tampilan awal, 1 = panel dibuka penuh. */
@@ -100,10 +110,40 @@ export interface VisualModel {
   /** Jarak tambahan ke arah kamera (satuan dunia, kamera di 10). Makin besar, makin dekat ke layar; negatif = mundur menjauh. */
   maju?: number
   /**
-   * `true` = posisi diam tidak dibatasi tepi panel (kiri-kanan), jadi model boleh
+   * `true` = posisi diam tidak dibatasi tepi panel (kiri-kanan & atas-bawah), jadi model boleh
    * terpotong tepi panel. Bawaan: model digeser ke dalam agar utuh.
    */
   bebasTepi?: boolean
+  /**
+   * Khusus gerak 'maju': arah depan model di ruang model-nya sendiri (radian di sumbu Y:
+   * 0 = +Z, π/2 = +X, π = −Z, −π/2 = −X). Kosong = sumbu terpanjang yang mengarah ke kamera.
+   * Jika kendaraan melaju mundur, tambahkan/kurangi π.
+   */
+  arahDepan?: number
+  /** Khusus gerak 'maju': jarak laju, relatif terhadap tinggi panel (bawaan JARAK_MAJU). */
+  jarakMaju?: number
+  /**
+   * Khusus deret bangunan: tinggi bangunan relatif terhadap tinggi panel. `slot` & `ukuran`
+   * dihitung otomatis dari nilai ini agar bangunan berdempetan.
+   */
+  tinggi?: number
+  /** Khusus deret bangunan: nama class bangunan yang berdiri di depannya (bangunan ini tidak ikut deret). */
+  belakang?: string
+  /**
+   * Khusus bangunan `belakang`: geser kiri-kanan dari tengah bangunan di depannya, dalam satuan
+   * setengah lebar panel (seperti `slot`). Negatif = ke kiri.
+   */
+  geserX?: number
+  /**
+   * Khusus bangunan `belakang`: geser tambahan sebanyak kelipatan lebar bangunan itu sendiri
+   * (seperti terlihat di layar). -1 = satu lebar ke kiri.
+   */
+  geserLebar?: number
+  /**
+   * Khusus deret bangunan: nama class bangunan yang ditempeli di sisi kirinya, pada kedalaman
+   * yang sama (bangunan ini tidak ikut deret).
+   */
+  diKiri?: string
   /**
    * Klip animasi yang dipakai saat melompat. Saat hover, klip diputar dengan kecepatan aslinya dan
    * dibekukan begitu panel selesai melebar. Tanpa `klip`, model hanya melompat lewat kode.

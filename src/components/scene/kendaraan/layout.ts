@@ -5,19 +5,21 @@
  *
  * Koordinat `slot` memakai ukuran PANEL KENDARAAN:  x: -1 = tepi kiri,  1 = tepi kanan
  *                                                    y: -1 = tepi bawah, 1 = tepi atas
- * Untuk saat ini kendaraan statis (tidak melompat), jadi `slot` adalah posisinya di panel.
+ * `slot` adalah posisi diam kendaraan di panel. Saat panel di-hover, setiap kendaraan melaju lurus
+ * ke arah depannya sejauh `jarakMaju` (bawaan JARAK_MAJU = 0.2 × tinggi panel). Jika ada yang melaju mundur,
+ * setel `arahDepan` (lihat ../bersama/ruang.ts).
  * Arti setiap properti: lihat `VisualModel` di ../bersama/ruang.ts.
  */
 import type { VisualModel } from '../bersama/ruang'
 
 export const KENDARAAN_VISUAL: readonly VisualModel[] = [
   // ── udara ──
-  { kelas: 'Helikopter', url: '/models/kendaraan/helikopter.glb', slot: [-0.6, 0.54], ukuran: 0.29, rotasiY: 2.88, rotasiX: -0.09, bebasTepi: true },
+  { kelas: 'Helikopter', url: '/models/kendaraan/helikopter.glb', slot: [-0.6, 0.54], ukuran: 0.29, rotasiY: 2.88, rotasiX: -0.09, bebasTepi: true, arahDepan: 3.14 },
   { kelas: 'Pesawat', url: '/models/kendaraan/pesawat.glb', slot: [0.02, 0.65], ukuran: 0.45, rotasiY: 0, rotasiX: -0.17, maju: -2 },
   { kelas: 'Kapal Udara', url: '/models/kendaraan/kapal-udara.glb', slot: [0.71, 0.54], ukuran: 0.3, rotasiY: 0.17, rotasiX: -0.09 },
 
   // ── air ──
-  { kelas: 'Kapal', url: '/models/kendaraan/kapal.glb', slot: [0.01, 0.1], ukuran: 0.93, rotasiY: -1.57, maju: -8 },
+  { kelas: 'Kapal', url: '/models/kendaraan/kapal.glb', slot: [0.01, 0.1], ukuran: 0.93, rotasiY: -1.57, maju: -8, jarakMaju: 0.35 },
 
   // ── darat ──
   { kelas: 'Truk', url: '/models/kendaraan/truk.glb', slot: [-0.57, -0.19], ukuran: 0.28, rotasiY: -0.09 },
@@ -27,5 +29,5 @@ export const KENDARAAN_VISUAL: readonly VisualModel[] = [
   { kelas: 'Sepeda', url: '/models/kendaraan/sepeda.glb', slot: [0.48, -0.43], ukuran: 0.26, rotasiY: 0.26, rotasiX: 0.26, maju: 1.5 },
 ]
 
-/** Posisi diam = slot apa adanya (kendaraan belum punya efek lompat). */
+/** Posisi diam = slot apa adanya. */
 export const SKALA_DIAM = 1

@@ -28,6 +28,8 @@ function App() {
   const [hoveredId, setHoveredId] = useState<DomainId | null>(null)
   const hewanPanel = useRef<HTMLDivElement>(null)
   const kendaraanPanel = useRef<HTMLDivElement>(null)
+  const bangunanPanel = useRef<HTMLDivElement>(null)
+  const panels = { hewan: hewanPanel, kendaraan: kendaraanPanel, bangunan: bangunanPanel }
 
   const focused = focusedId ? getDomain(focusedId) : null
   const index = focused ? DOMAINS.indexOf(focused) : -1
@@ -66,19 +68,12 @@ function App() {
               key={d.id}
               domain={d}
               state={panelState(d.id)}
-              selectedClass={d.id === focusedId && selected ? selected.meta.nama : null}
               onSelect={open}
               onHover={setHoveredId}
-              ref={d.id === 'hewan' ? hewanPanel : d.id === 'kendaraan' ? kendaraanPanel : undefined}
+              ref={panels[d.id]}
             />
           ))}
-          <SceneLayer
-            hewanPanel={hewanPanel}
-            hewanHovered={!focusedId && hoveredId === 'hewan'}
-            hewanFocused={focusedId === 'hewan'}
-            kendaraanPanel={kendaraanPanel}
-            kendaraanFocused={focusedId === 'kendaraan'}
-          />
+          <SceneLayer panels={panels} hoveredId={hoveredId} focusedId={focusedId} />
         </section>
 
         {focused && selected && <ExploreSection domain={focused} selected={selected} onSelect={select} />}

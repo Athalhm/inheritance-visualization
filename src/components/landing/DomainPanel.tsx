@@ -1,7 +1,6 @@
 import { ArrowRight, ChevronDown } from 'lucide-react'
 import type { Ref } from 'react'
 
-import { DomainScene } from '@/components/scene/DomainScene'
 import { cn } from '@/lib/utils'
 import type { Domain, DomainId } from '@/models'
 
@@ -16,14 +15,13 @@ const TEMA: Record<DomainId, string> = {
 interface DomainPanelProps {
   domain: Domain
   state: PanelState
-  selectedClass: string | null
   onSelect: (id: DomainId) => void
   /** Dipanggil dengan id domain saat kursor/fokus masuk, `null` saat keluar. */
   onHover: (id: DomainId | null) => void
   ref?: Ref<HTMLDivElement>
 }
 
-export function DomainPanel({ domain, state, selectedClass, onSelect, onHover, ref }: DomainPanelProps) {
+export function DomainPanel({ domain, state, onSelect, onHover, ref }: DomainPanelProps) {
   const overview = state === 'overview'
   const focused = state === 'focused'
 
@@ -39,8 +37,6 @@ export function DomainPanel({ domain, state, selectedClass, onSelect, onHover, r
         overview && 'border-r border-white/10 last:border-r-0 hover:grow-[1.25]',
       )}
     >
-      <DomainScene domain={domain.id} focused={focused} selectedClass={selectedClass} />
-
       {/* Tampilan awal: seluruh panel bisa diklik. */}
       {overview && (
         <button

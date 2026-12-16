@@ -15,12 +15,17 @@ interface HewanSceneProps {
   panel: RefObject<HTMLDivElement | null>
   hovered: boolean
   focused: boolean
+  /** `true` saat tidak ada panel yang di-hover/dibuka. */
+  netral: boolean
+  /** `true`: model langsung dipotong ke panel ini walau animasinya belum selesai kembali. */
+  potong: boolean
 }
 
 /** Hewan 3D yang melompat keluar dari panel hijau (sampai masuk ke panel Kendaraan) saat di-hover. */
-export default function HewanScene({ panel, hovered, focused }: HewanSceneProps) {
+export default function HewanScene({ panel, hovered, focused, netral, potong }: HewanSceneProps) {
   // Saat panel dibuka penuh, hewan tidak melompat: kembali ke posisi diam.
   return (
-    <Panggung panel={panel} adegan={adegan} daftar={pengaturan.hewan} lompat={hovered && !focused} focused={focused} />
+    <Panggung panel={panel} adegan={adegan} daftar={pengaturan.hewan} lompat={hovered && !focused} focused={focused} netral={netral}
+      potong={potong} />
   )
 }

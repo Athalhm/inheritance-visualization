@@ -1,10 +1,15 @@
 import { useAnimations, useGLTF } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { Box3, Vector3, type Group } from 'three'
+import { Box3, Euler, Vector3, type Group } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 
-import { CAMERA_Z, clamp, DURASI_LOMPAT, easeOutCubic, lerp, Z_LOMPAT, type Adegan, type VisualModel } from './ruang'
+import { CAMERA_Z, clamp, DURASI_LOMPAT, easeOutCubic, JARAK_MAJU, lerp, PERBESAR, Z_LOMPAT, type Adegan, type VisualModel } from './ruang'
+
+// Objek bantu untuk menghitung arah depan (dipakai ulang tiap frame, tanpa alokasi baru).
+const arah = new Vector3()
+const putaranTmp = new Euler()
+const SUMBU_Z = new Vector3(0, 0, 1)
 
 interface ModelPanelProps {
   /** Objek pengaturan (bisa diubah langsung oleh panel ?setel). */
@@ -68,10 +73,12 @@ export function ModelPanel({ visual, adegan }: ModelPanelProps) {
     // Titik tengah area diam sebelum panel dibuka (dicatat oleh Pengendali saat panel diam).
     const tengahSemula = lerp(kotak.cx, adegan.cxDiam, f)
 
-    // Fase: 0..0.2 ancang-ancang di tempat, 0.2..1 melayang ke posisi tujuan.
-    const k = Math.max(0, (p - 0.2) / 0.8)
+    // Gerak 'lompat' (hewan) — fase: 0..0.2 ancang-ancang di tempat, 0.2..1 melayang ke slot.
+    // Pada gerak 'maju' (kendaraan) semua besaran lompat dibuat 0; geraknya dihitung terpisah di bawah.
+    const lompat = adegan.gerak === 'lompat'
+    const k = lompat ? Math.max(0, (p - 0.2) / 0.8) : 0
     const jalan = easeOutCubic(k)
-    const ancang = p < 0.2 ? Math.sin((p / 0.2) * Math.PI) : 0
+    const ancang = lompat && p < 0.2 ? Math.sin((p / 0.2) * Math.PI) : 0
 
     // Posisi diam dibatasi agar seluruh badan model muat di dalam panel
     // (panel bisa sempit saat tidak di-hover; bagian di luar panel akan terpotong scissor).
@@ -80,7 +87,7 @@ export function ModelPanel({ visual, adegan }: ModelPanelProps) {
     const setengahX = (ukuranDunia * (Math.abs(dimensi.x * Math.cos(visual.rotasiY)) + Math.abs(dimensi.z * Math.sin(visual.rotasiY)))) / 2
     const setengahY = (ukuranDunia * dimensi.y) / 2
     const batasU = visual.bebasTepi ? Infinity : Math.max(0, 1 - setengahX / (wDiam / 2) - 0.04)
-    const batasV = Math.max(0, 1 - setengahY / (kotak.h / 2) - 0.04)
+    const batasV = visual.bebasTepi ? Infinity : Math.max(0, 1 - setengahY / (kotak.h / 2) - 0.04)
     const xDiam = (clamp(u0 * adegan.skalaDiam, -batasU, batasU) * wDiam) / 2
     const vDiam = clamp(v0 * adegan.skalaDiam, -batasV, batasV)
 
@@ -103,12 +110,41 @@ export function ModelPanel({ visual, adegan }: ModelPanelProps) {
       z,
     )
     // Kemiringan di bidang layar dipasang di grup terluar agar tidak bergantung pada putaran Y.
-    posisi.current.rotation.z = visual.rotasiZ ?? 0
+    const rotasiZ = visual.rotasiZ ?? 0
+    posisi.current.rotation.z = rotasiZ
+    const rotasiY = visual.rotasiY + koreksiArah
 
-    const ukuran = visual.ukuran * kotak.h
+    // Gerak 'membesar': seluruh deret diskalakan dari titik tengah-bawah panel, jadi tetap rapat.
+    const besar = adegan.gerak === 'membesar' ? 1 + PERBESAR * easeOutCubic(p) : 1
+    if (besar !== 1) {
+      const pos = posisi.current.position
+      // Titik jangkar diproyeksikan ke kedalaman model ini (sama seperti posisinya), supaya model
+      // yang lebih jauh/dekat tetap membesar bersama deret tanpa bergeser relatif.
+      const ax = kotak.cx * koreksi
+      const ay = (kotak.cy - kotak.h / 2) * koreksi
+      pos.x = ax + (pos.x - ax) * besar
+      pos.y = ay + (pos.y - ay) * besar
+    }
+
+    if (adegan.gerak === 'maju' && p > 0) {
+      // Gerak 'maju': melaju lurus sepanjang arah depan model, setelah diputar persis seperti modelnya
+      // (rotasiY → rotasiX → rotasiZ). Jadi yang mendongak ikut naik, yang menghadap kamera mendekat.
+      let a = visual.arahDepan
+      if (a === undefined) {
+        // Bawaan: sumbu horizontal terpanjang model, dengan ujung yang mengarah ke kamera.
+        a = dimensi.x > dimensi.z ? Math.PI / 2 : 0
+        if (Math.cos(a + rotasiY) < 0) a += Math.PI
+      }
+      arah.set(Math.sin(a), 0, Math.cos(a))
+      arah.applyEuler(putaranTmp.set(visual.rotasiX ?? 0, rotasiY, 0))
+      arah.applyAxisAngle(SUMBU_Z, rotasiZ)
+      posisi.current.position.addScaledVector(arah, (visual.jarakMaju ?? JARAK_MAJU) * kotak.h * easeOutCubic(p))
+    }
+
+    const ukuran = visual.ukuran * kotak.h * besar
     const squash = visual.klip ? 0 : ancang * 0.18
     putar.current.scale.set(ukuran * (1 + squash * 0.5), ukuran * (1 - squash), ukuran * (1 + squash * 0.5))
-    putar.current.rotation.set((visual.rotasiX ?? 0) - Math.sin(k * Math.PI) * 0.35, visual.rotasiY + koreksiArah, 0)
+    putar.current.rotation.set((visual.rotasiX ?? 0) - Math.sin(k * Math.PI) * 0.35, rotasiY, 0)
 
     if (visual.klip) {
       const action = actions[visual.klip.nama]
