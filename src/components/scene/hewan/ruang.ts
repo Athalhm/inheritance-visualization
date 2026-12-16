@@ -52,4 +52,10 @@ export const adegan = {
   /** 0 = tampilan awal, 1 = panel dibuka penuh. */
   fokus: 0,
   kotak: null as KotakPanel | null,
+  /** Rasio lebar/tinggi panel hijau saat diam (belum di-hover/dibuka); dipakai saat panel dibuka penuh. */
+  rasioDiam: 0.7,
+  /** `true` saat sedang hover/dibuka (target lompat). */
+  lompat: false,
+  /** `true` begitu panel selesai melebar; klip animasi dibekukan di pose saat itu. */
+  beku: false,
 }

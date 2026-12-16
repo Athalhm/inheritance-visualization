@@ -35,7 +35,8 @@ export default function HewanScene({ panel, hovered, focused }: HewanSceneProps)
         gl={{ alpha: true, antialias: true }}
         style={{ pointerEvents: 'none' }}
       >
-        <Pengendali panel={panel} lompat={hovered || focused} focused={focused} />
+        {/* Saat panel dibuka penuh, hewan tidak melompat: kembali ke posisi diam. */}
+        <Pengendali panel={panel} lompat={hovered && !focused} focused={focused} />
         <Cahaya />
         <Suspense fallback={null}>
           {pengaturan.hewan.map((v) => (
@@ -60,12 +61,33 @@ interface PengendaliProps {
 
 /** Memperbarui progres, posisi panel, dan area gambar (scissor) sebelum hewan digambar. */
 function Pengendali({ panel, lompat, focused }: PengendaliProps) {
+  // Pelacak "panel sudah selesai melebar": lebar terakhir, lama hover, dan jumlah frame lebar tetap.
+  const lacak = useRef({ lebar: 0, lama: 0, stabil: 0 })
+
   useFrame((state, delta) => {
     const a = adegan
     const target = pengaturan.paksaLompat ?? lompat
     a.progres = menuju(a.progres, target ? 1 : 0, delta, DURASI_LOMPAT)
     a.fokus = menuju(a.fokus, focused ? 1 : 0, delta, 0.7)
     a.kotak = panel.current ? kotakPanel(panel.current, state.gl.domElement, state.viewport.width) : null
+    // Catat rasio panel saat benar-benar diam, untuk menjaga jarak antarhewan saat panel dibuka penuh.
+    if (a.kotak && !target && !focused && a.fokus === 0 && a.progres === 0) a.rasioDiam = a.kotak.w / a.kotak.h
+
+    // Panel dianggap selesai melebar jika lebarnya tidak berubah selama beberapa frame
+    // (transisi CSS flex-grow sudah berhenti). Jeda awal memberi waktu transisi untuk mulai.
+    const l = lacak.current
+    const lebar = a.kotak?.px.w ?? 0
+    if (!target) {
+      l.lama = 0
+      l.stabil = 0
+      a.beku = false
+    } else if (!a.beku) {
+      l.lama += delta
+      l.stabil = Math.abs(lebar - l.lebar) < 0.5 ? l.stabil + 1 : 0
+      if (l.lama > 0.15 && l.stabil >= 3) a.beku = true
+    }
+    l.lebar = lebar
+    a.lompat = target
 
     // Saat diam, gambar hanya di dalam panel hijau (agar tidak bocor ke panel lain).
     // Saat melompat, seluruh kanvas dipakai supaya hewan bisa masuk ke panel Kendaraan.

@@ -25,7 +25,11 @@ export function pengaturanKeTeks(): string {
       `ukuran: ${angka(v.ukuran)}`,
       `rotasiY: ${angka(v.rotasiY)}`,
       ...(v.rotasiX ? [`rotasiX: ${angka(v.rotasiX)}`] : []),
-      ...(v.klip ? [`klip: { nama: '${v.klip.nama}', puncak: ${angka(v.klip.puncak)} }`] : []),
+      ...(v.rotasiZ ? [`rotasiZ: ${angka(v.rotasiZ)}`] : []),
+      ...(v.maju ? [`maju: ${angka(v.maju)}`] : []),
+      ...(v.klip
+        ? [`klip: { nama: '${v.klip.nama}'${v.klip.puncak !== undefined ? `, puncak: ${angka(v.klip.puncak)}` : ''} }`]
+        : []),
     ]
     return `  { ${bagian.join(', ')} },`
   })
