@@ -4,26 +4,30 @@ import { useEffect, useMemo, useRef } from 'react'
 import { Box3, Vector3, type Group } from 'three'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 
-import { DURASI_LOMPAT, SKALA_DIAM, Z_LOMPAT, type HewanVisual } from './layout'
-import { adegan, CAMERA_Z, clamp, easeOutCubic, lerp } from './ruang'
+import { CAMERA_Z, clamp, DURASI_LOMPAT, easeOutCubic, lerp, Z_LOMPAT, type Adegan, type VisualModel } from './ruang'
 
-interface AnimalProps {
+interface ModelPanelProps {
   /** Objek pengaturan (bisa diubah langsung oleh panel ?setel). */
-  visual: HewanVisual
+  visual: VisualModel
+  /** Keadaan scene/panel tempat model ini berada. */
+  adegan: Adegan
 }
 
-export function Animal({ visual }: AnimalProps) {
+/** Satu model 3D (hewan, kendaraan, ...) yang diposisikan relatif terhadap kotak panelnya. */
+export function ModelPanel({ visual, adegan }: ModelPanelProps) {
   const { scene, animations } = useGLTF(visual.url)
 
   // Salin model (termasuk tulangnya) agar data cache useGLTF tidak ikut berubah.
   const model = useMemo(() => clone(scene), [scene])
 
   // Normalisasi: ukur model, lalu hitung skala & titik tengahnya.
-  const { skalaNormal, tengah } = useMemo(() => {
+  // `dimensi` = ukuran model setelah dinormalisasi (sisi terpanjang = 1).
+  const { skalaNormal, tengah, dimensi } = useMemo(() => {
     model.updateMatrixWorld(true)
     const box = new Box3().setFromObject(model)
     const size = box.getSize(new Vector3())
-    return { skalaNormal: 1 / Math.max(size.x, size.y, size.z), tengah: box.getCenter(new Vector3()) }
+    const skala = 1 / Math.max(size.x, size.y, size.z)
+    return { skalaNormal: skala, tengah: box.getCenter(new Vector3()), dimensi: size.multiplyScalar(skala) }
   }, [model])
 
   const posisi = useRef<Group>(null)
@@ -58,24 +62,27 @@ export function Animal({ visual }: AnimalProps) {
     if (!kotak || !posisi.current || !putar.current) return
 
     const [u0, v0] = visual.slot
-    // Saat panel dibuka penuh, area diam memakai lebar panel sebelum dibuka (agar hewan tetap
+    // Saat panel dibuka penuh, area diam memakai lebar panel sebelum dibuka (agar model tetap
     // berkumpul) dan diletakkan di tengah panel.
     const wDiam = lerp(kotak.w, Math.min(kotak.w, kotak.h * adegan.rasioDiam), f)
-    // Posisi semula (sebelum panel dibuka) = area yang sama tetapi menempel di tepi kiri panel.
-    const tengahSemula = kotak.cx - kotak.w / 2 + wDiam / 2
+    // Titik tengah area diam sebelum panel dibuka (dicatat oleh Pengendali saat panel diam).
+    const tengahSemula = lerp(kotak.cx, adegan.cxDiam, f)
 
     // Fase: 0..0.2 ancang-ancang di tempat, 0.2..1 melayang ke posisi tujuan.
     const k = Math.max(0, (p - 0.2) / 0.8)
     const jalan = easeOutCubic(k)
     const ancang = p < 0.2 ? Math.sin((p / 0.2) * Math.PI) : 0
 
-    // Posisi diam dibatasi agar seluruh badan model muat di dalam panel hijau
+    // Posisi diam dibatasi agar seluruh badan model muat di dalam panel
     // (panel bisa sempit saat tidak di-hover; bagian di luar panel akan terpotong scissor).
-    const setengah = (visual.ukuran * kotak.h) / 2 // setengah sisi terpanjang model
-    const batasU = Math.max(0, 1 - setengah / (wDiam / 2) - 0.04)
-    const batasV = Math.max(0, 1 - setengah / (kotak.h / 2) - 0.04)
-    const xDiam = (clamp(u0 * SKALA_DIAM, -batasU, batasU) * wDiam) / 2
-    const vDiam = clamp(v0 * SKALA_DIAM, -batasV, batasV)
+    // Setengah lebar & tinggi model seperti terlihat di layar (memperhitungkan putaran kiri-kanan).
+    const ukuranDunia = visual.ukuran * kotak.h
+    const setengahX = (ukuranDunia * (Math.abs(dimensi.x * Math.cos(visual.rotasiY)) + Math.abs(dimensi.z * Math.sin(visual.rotasiY)))) / 2
+    const setengahY = (ukuranDunia * dimensi.y) / 2
+    const batasU = visual.bebasTepi ? Infinity : Math.max(0, 1 - setengahX / (wDiam / 2) - 0.04)
+    const batasV = Math.max(0, 1 - setengahY / (kotak.h / 2) - 0.04)
+    const xDiam = (clamp(u0 * adegan.skalaDiam, -batasU, batasU) * wDiam) / 2
+    const vDiam = clamp(v0 * adegan.skalaDiam, -batasV, batasV)
 
     // Dari posisi diam menuju slot (posisi lompat).
     const x = lerp(kotak.cx + xDiam, kotak.cx + (u0 * kotak.w) / 2, jalan)

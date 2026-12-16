@@ -70,3 +70,40 @@ export class Sepeda extends KendaraanDarat {
     return 'Kring kring!'
   }
 }
+
+export class Truk extends KendaraanDarat {
+  static readonly meta: ClassMeta = {
+    nama: 'Truk',
+    deskripsi: 'Kendaraan darat besar pengangkut barang, dengan klakson yang lebih keras.',
+    fieldBaru: ['muatanMaksTon'],
+  }
+
+  /** Dalam ton. */
+  readonly muatanMaksTon = 10
+
+  constructor() {
+    super('Truk', 100, 3, 6, true)
+  }
+
+  override klakson(): string {
+    return 'Toooot!'
+  }
+}
+
+export class Kereta extends KendaraanDarat {
+  static readonly meta: ClassMeta = {
+    nama: 'Kereta',
+    deskripsi: 'Kendaraan darat yang berjalan di atas rel, jadi bergerak() di-override.',
+    fieldBaru: ['jumlahGerbong'],
+  }
+
+  readonly jumlahGerbong = 8
+
+  constructor() {
+    super('Kereta', 160, 800, 64, true)
+  }
+
+  override bergerak(): string {
+    return `${this.nama} melaju di atas rel dengan ${this.jumlahGerbong} gerbong.`
+  }
+}

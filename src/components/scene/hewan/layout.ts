@@ -6,41 +6,11 @@
  * Koordinat `slot` memakai ukuran PANEL HIJAU:  x: -1 = tepi kiri,  1 = tepi kanan
  *                                                y: -1 = tepi bawah, 1 = tepi atas
  * x > 1 berarti hewan melompat menembus tepi kanan, masuk ke panel Kendaraan.
+ * Arti setiap properti: lihat `VisualModel` di ../bersama/ruang.ts.
  */
-export interface HewanVisual {
-  /** Nama class di hierarki (meta.nama). */
-  kelas: string;
-  url: string;
-  /** Posisi saat melompat keluar (lihat koordinat di atas). */
-  slot: [number, number];
-  /** Panjang sisi terpanjang model, relatif terhadap tinggi panel. */
-  ukuran: number;
-  /** Putaran kiri-kanan (sumbu Y) dalam radian. Math.PI ≈ 3.14 = balik badan. */
-  rotasiY: number;
-  /** Putaran menunduk-mendongak (sumbu X) dalam radian. */
-  rotasiX?: number;
-  /**
-   * Kemiringan di bidang layar (sumbu Z) dalam radian. Positif = berputar berlawanan arah jarum jam:
-   * hewan yang menghadap kanan jadi mendongak; yang menghadap kiri pakai nilai negatif.
-   */
-  rotasiZ?: number;
-  /** Jarak tambahan ke arah kamera (satuan dunia, kamera di 10). Makin besar, makin dekat ke layar. */
-  maju?: number;
-  /**
-   * Klip animasi yang dipakai saat melompat. Saat hover, klip diputar dengan kecepatan aslinya dan
-   * dibekukan begitu panel selesai melebar. Tanpa `klip`, hewan hanya melompat lewat kode.
-   */
-  klip?: {
-    nama: string;
-    /**
-     * Opsional. Jika diisi, klip mengikuti progres lompat (kecepatan asli) dari detik 0 dan
-     * berhenti di detik `puncak`, tanpa menunggu panel selesai melebar.
-     */
-    puncak?: number;
-  };
-}
+import type { VisualModel } from "../bersama/ruang";
 
-export const HEWAN_VISUAL: readonly HewanVisual[] = [
+export const HEWAN_VISUAL: readonly VisualModel[] = [
   // ── tetap di dalam panel hijau, melompat maju ke arah kamera ──
   {
     kelas: "Hiu",
@@ -143,10 +113,6 @@ export const HEWAN_VISUAL: readonly HewanVisual[] = [
 
 /** Seberapa jauh posisi diam ditarik ke dalam panel (0.6 = 60% dari slot). */
 export const SKALA_DIAM = 0.6;
-/** Lama lompatan (detik). */
-export const DURASI_LOMPAT = 0.7;
-/** Seberapa dekat ke kamera saat melompat (membuat hewan tampak membesar/"keluar layar"). */
-export const Z_LOMPAT = 2;
 
 /** Pencahayaan default (bisa disetel di ?setel). */
 export const CAHAYA = { ambient: 2.5, depan: 2, langit: 0.8 };

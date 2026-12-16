@@ -62,3 +62,18 @@ export class Helikopter extends KendaraanUdara {
     return 'Wop wop wop! (suara baling-baling)'
   }
 }
+
+export class KapalUdara extends KendaraanUdara {
+  static readonly meta: ClassMeta = {
+    nama: 'Kapal Udara',
+    deskripsi: 'Kendaraan udara berbalon besar berisi gas yang lebih ringan dari udara.',
+  }
+
+  constructor() {
+    super('Kapal Udara', 130, 20, 2000)
+  }
+
+  lepasLandas(): string {
+    return `${this.nama} melayang naik perlahan karena balon gasnya lebih ringan dari udara.`
+  }
+}
