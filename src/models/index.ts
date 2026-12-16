@@ -34,7 +34,7 @@ export const DOMAINS: readonly Domain[] = [
   {
     id: 'bangunan',
     label: 'Bangunan',
-    deskripsi: 'Hunian, komersial, dan publik',
+    deskripsi: 'Hunian, komersial, publik, dan industri',
     root: bangunan.Bangunan,
     classes: collectClasses(bangunan),
   },

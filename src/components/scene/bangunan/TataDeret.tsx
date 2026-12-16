@@ -42,11 +42,19 @@ export function TataDeret({ adegan, daftar }: TataDeretProps) {
     // ketika di-hover (pembesaran hover diatur terpisah oleh PERBESAR).
     const lebarUkur = lerp(lebarAcuan, Math.min(kotak.w, h * adegan.rasioDiam), adegan.progres)
 
+    // Saat panel dibuka, ModelPanel memutar tiap bangunan agar tampak seperti dilihat dari posisi
+    // semulanya (koreksiArah), sehingga sisi sampingnya ikut terlihat dan memakan tempat.
+    // Sudut pandang itu (posisi semula dari frame sebelumnya) ikut dihitung dalam lebar tampak.
+    const tengahSemula = lerp(kotak.cx, adegan.cxDiam, fokus)
+    const sudutPandang = (v: VisualModel) =>
+      fokus * Math.atan2(tengahSemula + (v.slot[0] * lebarAcuan) / 2, CAMERA_Z)
+
     // Lebar & tinggi tampak tiap bangunan (satuan dunia) jika ukurannya mengikuti `tinggi`.
     const data = daftar.map((v, i) => {
       const d = dimensi[i]
       const ukuran = (v.tinggi ?? 0.5) / d.y
-      const lebar = ukuran * h * (Math.abs(d.x * Math.cos(v.rotasiY)) + Math.abs(d.z * Math.sin(v.rotasiY)))
+      const sudut = v.rotasiY + sudutPandang(v)
+      const lebar = ukuran * h * (Math.abs(d.x * Math.cos(sudut)) + Math.abs(d.z * Math.sin(sudut)))
       return { ukuran, lebar, tinggi: ukuran * h * d.y }
     })
 
