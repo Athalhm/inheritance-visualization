@@ -34,7 +34,9 @@ export function TataDeret({ adegan, daftar }: TataDeretProps) {
   /* oxlint-disable react/immutability -- objek pengaturan memang diubah langsung tiap frame */
   useFrame(() => {
     const { kotak, fokus } = adegan
-    if (!kotak) return
+    // Panel tersembunyi (lebar 0 saat panel lain dibuka): pertahankan tata letak terakhir.
+    // Tanpa ini slot menjadi 0/0 = NaN dan bangunan tidak pernah tergambar lagi.
+    if (!kotak || kotak.w <= 0 || kotak.h <= 0) return
     const h = kotak.h
     // Lebar acuan = lebar yang dipakai ModelPanel untuk posisi diam (lihat wDiam di ModelPanel).
     const lebarAcuan = lerp(kotak.w, Math.min(kotak.w, h * adegan.rasioDiam), fokus)
@@ -46,8 +48,10 @@ export function TataDeret({ adegan, daftar }: TataDeretProps) {
     // semulanya (koreksiArah), sehingga sisi sampingnya ikut terlihat dan memakan tempat.
     // Sudut pandang itu (posisi semula dari frame sebelumnya) ikut dihitung dalam lebar tampak.
     const tengahSemula = lerp(kotak.cx, adegan.cxDiam, fokus)
-    const sudutPandang = (v: VisualModel) =>
-      fokus * Math.atan2(tengahSemula + (v.slot[0] * lebarAcuan) / 2, CAMERA_Z)
+    const sudutPandang = (v: VisualModel) => {
+      const u = Number.isFinite(v.slot[0]) ? v.slot[0] : 0
+      return fokus * Math.atan2(tengahSemula + (u * lebarAcuan) / 2, CAMERA_Z)
+    }
 
     // Lebar & tinggi tampak tiap bangunan (satuan dunia) jika ukurannya mengikuti `tinggi`.
     const data = daftar.map((v, i) => {
