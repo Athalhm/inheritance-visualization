@@ -25,7 +25,7 @@ Model berlisensi **CC-BY 3.0** wajib mencantumkan nama pembuatnya; model **CC0**
 | File | Model | Pembuat | Sumber | Lisensi |
 |---|---|---|---|---|
 | `helikopter.glb` | Helicopter | Poly by Google | https://poly.pizza/m/cTzINMr0WdS | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| `kapal.glb` | Boat | _belum diisi_ | _belum diisi_ | _belum diisi_ |
+| `kapal.glb` | Boat | Poly by Google | https://poly.pizza/m/1ZuSXvhkRg_ | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | `kapal-udara.glb` | Airship | Poly by Google | https://poly.pizza/m/dRpj4_t2keh | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | `kereta.glb` | Railway carriage | Poly by Google | https://poly.pizza/m/e4aGfJGafPd | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | `mobil.glb` | CAR Model | Ignition Labs | https://poly.pizza/m/5zUWP5UsLg- | [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
